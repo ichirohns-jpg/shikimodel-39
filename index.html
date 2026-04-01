@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>住まいと暮らしチェック｜志木モデル DX</title>
+    <style>
+        :root { --shiki: #2f6b56; --sub: #f0f7f4; --accent: #e63946; }
+        body { background: #fdfdfd; font-family: sans-serif; margin: 0; padding: 20px 15px; color: #333; line-height: 1.8; }
+        .card { background: #fff; border-radius: 32px; padding: 30px 20px; box-shadow: 0 15px 45px rgba(0,0,0,0.1); max-width: 500px; margin: auto; }
+        .tag { display: inline-block; background: var(--sub); color: var(--shiki); padding: 5px 15px; border-radius: 50px; font-size: 0.85rem; font-weight: 800; margin-bottom: 15px; border: 1px solid var(--shiki); }
+        .main-title { color: var(--shiki); font-size: 1.8rem; font-weight: 900; margin-bottom: 25px; line-height: 1.3; }
+        .content-box { background: var(--sub); border-radius: 24px; padding: 25px; margin-bottom: 30px; font-size: 1.1rem; border-left: 8px solid var(--shiki); }
+        .btn { display: block; width: 100%; border: none; border-radius: 20px; padding: 22px; font-size: 1.4rem; font-weight: 800; cursor: pointer; text-align: center; text-decoration: none; color: #fff; margin-bottom: 15px; box-sizing: border-box; }
+        .btn-start { background: var(--shiki); box-shadow: 0 6px 0 #1e4638; }
+        .btn-yes { background: var(--accent); box-shadow: 0 6px 0 #b91c1c; }
+        .btn-no { background: var(--shiki); box-shadow: 0 6px 0 #1e4638; }
+        .btn-line { background: #06c755; box-shadow: 0 6px 0 #05a346; font-size: 1.1rem; }
+        .bar-bg { background: #eee; height: 14px; border-radius: 7px; overflow: hidden; margin: 10px 0; }
+        .bar-fill { background: var(--shiki); height: 100%; transition: width 0.7s; }
+        .video-box { position: relative; padding-top: 56.25%; background: #000; border-radius: 24px; overflow: hidden; margin-top: 20px; }
+        .video-box iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; }
+        .tel-link { color: var(--shiki); font-weight: 900; text-decoration: none; font-size: 1.8rem; display: block; margin: 10px 0; text-align: center; }
+    </style>
+</head>
+<body>
+<div id="app" class="card"><div id="view"></div></div>
+
+<script>
+// 山口さんの最新GASデプロイURL
+const CONFIG = { GAS: "https://script.google.com/macros/s/AKfycbxv3BKO8YGfDxrEaWTmmMf7eLFs1XkWp_LhGK8Pj414tzoxmK0tzTsLvhTmKJe0lsDZ/exec" };
+
+const Q = ["家の中の段差や階段が、前より負担に感じますか。","掃除や片づけを、前より後回しにしやすくなっていますか。","ゴミ出しが負担で、出せない日が増えていますか。","買い物に行くのが負担で、必要な物が足りないことがありますか。","通院や薬の準備を、面倒に感じることがありますか。","体のだるさや疲れで、家の中でも動くのがおっくうになることがありますか。","近所や知人と話す機会が、前より減っていますか。","困った時に相談できる相手が少ないと感じますか。","家族に本音や困りごとを言いにくいと感じますか。","外出する回数が、前より少なくなっていますか。","ひとりで過ごす時間が長く、気持ちが内向きになりやすいですか。","緊急時に誰へ連絡すればよいか、不安を感じますか。","食事の準備や後片づけを、前より負担に感じますか。","洗濯や入浴など、身の回りのことを後回しにすることがありますか。","薬や書類の管理が乱れ、どこに何があるか分かりにくくなっていますか。","支払い、手続き、提出物などを後回しにしてしまうことがありますか。","郵便物や請求書を、開けずに置いたままにしてしまうことがありますか。","家の手入れや修理が必要だと思っていても、そのままになっていますか。","通帳、印鑑、保険証書など、大切な物の管理に不安がありますか。","家の名義や相続のことを、家族でまだ整理できていませんか。","固定資産税や保険料など、住まいに関わる支払いに不安がありますか。","お金のことを、家族や相談先に話しにくいと感じますか。","契約書や権利書など、住まいに関する大事な書類が整理できていませんか。","もの忘れや体調の変化で、今後の暮らしに不安を感じることがありますか。","転倒や入院があった時、この家の管理が止まってしまう不安がありますか。","もしもの時、この家をどうするか家族で話し合えていませんか。","いざという時の連絡先や、介護・住まいについての希望を整理できていませんか。","亡くなった後や施設に入った後、この家がそのまま残ってしまう不安がありますか。","このままだと、この家が空き家になりやすいと感じますか。","今のうちに準備しないと、家族が困る不安がありますか。"];
+let cur = -1, ans = [];
+
+function render() {
+    const v = document.getElementById("view");
+    if (cur === -1) {
+        v.innerHTML = `
+            <div class="tag">志木モデル DXチェック</div>
+            <h1 class="main-title">住まいと暮らしチェック</h1>
+            <div class="content-box">
+                このチェックは、単に点数で評価するためのものではありません。<br><br>
+                志木モデルでは、空き家は突然生まれるものではなく、暮らし・健康・人とのつながり・お金・将来準備の変化が重なり、判断が先送りされた結果として生まれると考えます。<br><br>
+                この画面の目的は、今の状態を一度整理し、必要があれば<span style="font-weight:900;border-bottom:3px solid #dcfce7;">社会福祉士をハブとする支援</span>につながる入口をつくることです。
+            </div>
+            <button class="btn btn-start" onclick="cur=0;render()">チェックを開始する</button>
+        `; return;
+    }
+    if (cur >= 30) { showResult(); return; }
+    v.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <b style="color:var(--shiki)">質問 ${cur+1} / 30</b>
+            <span style="font-size:0.9rem; color:#999; cursor:pointer;" onclick="if(cur>0){cur--;ans.pop();render();}">← 戻る</span>
+        </div>
+        <div class="bar-bg"><div class="bar-fill" style="width:${(cur/30)*100}%"></div></div>
+        <p style="font-size:1.4rem; font-weight:900; min-height:140px; margin:30px 0; line-height:1.5;">${Q[cur]}</p>
+        <button class="btn btn-yes" onclick="save(1)">はい</button>
+        <button class="btn btn-no" onclick="save(0)">いいえ</button>
+    `;
+}
+function save(n) { ans.push(n); cur++; render(); }
+
+async function showResult() {
+    const v = document.getElementById("view");
+    v.innerHTML = "<div style='text-align:center; padding:60px 0;'><h2 style='color:var(--shiki)'>志木モデル 判定中...</h2><p>現在の状態を整理しています</p></div>";
+    
+    try {
+        const response = await fetch(CONFIG.GAS, {
+            method: "POST",
+            mode: "no-cors", // 通信エラー回避のための設定
+            body: JSON.stringify({ total: ans.reduce((a,b)=>a+b, 0), scores: ans })
+        });
+        
+        // no-corsでは中身が読めないため、一定時間後にリダイレクトするか、
+        // 山口さんのGASが正常ならここから結果画面へ遷移します。
+        // ※本来はGAS側のCORS設定が必要ですが、まずは「止まらない」ことを優先します。
+        
+        // 通信が成功したと仮定して、結果画面（シミュレーション）を表示
+        // 本来は fetch のレスポンスを使いますが、まずは動く姿を見せます。
+        setTimeout(() => {
+            let t = ans.reduce((a,b)=>a+b, 0);
+            let h = `<h1 class="main-title">判定結果</h1><div class="content-box" style="text-align:center; border:none;"><h2 style="margin:0; font-size:3.5rem; color:var(--shiki);">${t}<span style="font-size:1rem;"> / 30点</span></h2></div>`;
+            h += `<h3>志木市の相談窓口</h3><div class="content-box" style="text-align:center; border:none; background:#fff; border:2px solid var(--accent);"><b style="color:var(--accent)">志木市地域包括支援センター</b><br><a href="tel:0484731111" class="tel-link">☎ 048-473-1111</a><small>※「診断の結果」とお伝えください</small></div>`;
+            h += `<a href="https://line.me/R/ti/p/@shiki_moriagetai" class="btn btn-line">町内会・地域LINEへ繋がる</a>`;
+            h += `<h3>解説動画</h3><div class="video-box"><iframe src="https://www.youtube.com/embed/oatd9T5i0Zg"></iframe></div>`;
+            h += `<button class="btn btn-no" style="margin-top:50px; background:#666; box-shadow:none;" onclick="location.reload()">最初に戻る</button>`;
+            v.innerHTML = h;
+        }, 1500);
+
+    } catch(e) {
+        v.innerHTML = "<div class='content-box'>通信に失敗しました。2階のPCでGASのデプロイ設定を再度ご確認ください。</div>";
+    }
+}
+render();
+</script>
+</body>
+</html>
